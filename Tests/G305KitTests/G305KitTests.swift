@@ -371,3 +371,42 @@ func backedUpSector(_ name: String) throws -> [UInt8] {
         #expect(await mouse.dpiLevelChange(otherFeature) == nil)
     }
 }
+
+@Suite struct ButtonRuleTests {
+    let safari = "com.apple.Safari"
+
+    @Test func appRuleBeatsAllAppsRule() {
+        let all = ButtonRule(button: 4, steps: [.back])
+        let inSafari = ButtonRule(button: 4, appBundleID: safari, steps: [.text("hi")])
+        let rules = ButtonRules(rules: [all, inSafari])
+        #expect(rules.rule(forButton: 4, inApp: safari) == inSafari)
+        #expect(rules.rule(forButton: 4, inApp: "com.apple.finder") == all)
+        #expect(rules.rule(forButton: 4, inApp: nil) == all)
+        #expect(rules.rule(forButton: 5, inApp: safari) == nil)
+    }
+
+    @Test func leftAndRightAreNeverTakenOver() {
+        let rules = ButtonRules(rules: [ButtonRule(button: 1, steps: [.back]), ButtonRule(button: 2)])
+        #expect(rules.rule(forButton: 1, inApp: nil) == nil)
+        #expect(rules.rule(forButton: 2, inApp: nil) == nil)
+        #expect(!rules.isActive)
+    }
+
+    @Test func disabledRulesAreSkipped() {
+        let rules = ButtonRules(rules: [ButtonRule(button: 6, steps: [.back], enabled: false)])
+        #expect(rules.rule(forButton: 6, inApp: nil) == nil)
+        #expect(!rules.isActive)
+    }
+
+    @Test func rulesSurviveJSON() throws {
+        let rules = ButtonRules(rules: [
+            ButtonRule(button: 6, appBundleID: safari, appName: "Safari", steps: [
+                .shortcut(keyCode: 0x11, modifiers: [.command, .shift], keyName: "T"), .delay(milliseconds: 200),
+                .text("hello ✓"),
+            ])
+        ])
+        let decoded = try JSONDecoder().decode(ButtonRules.self, from: try JSONEncoder().encode(rules))
+        #expect(decoded == rules)
+        #expect(decoded.rules[0].summary == "⇧⌘T, then wait 200 ms, then type “hello ✓”")
+    }
+}

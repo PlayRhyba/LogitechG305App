@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds the menu-bar app and wraps it in an ad-hoc signed bundle at build/G305.app.
+# Builds the menu-bar app and wraps it in a signed bundle at build/G305.app.
 # A bundle is needed for a menu-bar-only app (LSUIElement) and for launch at login.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -30,5 +30,15 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 
-codesign --force --sign - "$APP"
+# Sign with a valid Apple Development certificate if there is one (or $SIGN_IDENTITY).
+# A stable signature keeps the Accessibility permission across rebuilds; an ad-hoc
+# signature changes every build, so macOS asks again each time.
+IDENTITY="${SIGN_IDENTITY:-$(security find-identity -v -p codesigning \
+    | grep 'Apple Development' | grep -v CSSMERR | head -1 | awk '{print $2}')}"
+if [ -n "$IDENTITY" ]; then
+    codesign --force --options runtime --sign "$IDENTITY" "$APP"
+else
+    echo "No Apple Development certificate found; signing ad-hoc."
+    codesign --force --sign - "$APP"
+fi
 echo "Built $APP"

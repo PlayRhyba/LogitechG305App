@@ -3,6 +3,8 @@ import SwiftUI
 
 struct MenuView: View {
     @Bindable var model: MouseModel
+    let actions: ActionsModel
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -13,6 +15,8 @@ struct MenuView: View {
                 Divider()
                 ProfileEditor(model: model)
             }
+            Divider()
+            macActions
             if let message = model.message {
                 Text(message.text)
                     .font(.callout)
@@ -60,6 +64,36 @@ struct MenuView: View {
             .disabled(model.busy)
             Text("Same as pressing the DPI button. The mouse remembers it when switched off.")
                 .font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    /// Summary of the Mac-side rules, with a way into the editor window.
+    private var macActions: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text("Mac button actions").font(.subheadline.weight(.semibold))
+                Spacer()
+                Button("Edit…") {
+                    openWindow(id: ActionsEditor.windowID)
+                    NSApplication.shared.activate()
+                }
+            }
+            let enabled = actions.rules.rules.filter(\.enabled)
+            if enabled.isEmpty {
+                Text("Shortcuts, typed text and per-app actions for buttons 3 and up, while this app runs.")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                ForEach(enabled) { rule in
+                    Text("Button \(rule.button) · \(rule.appName ?? "All apps"): \(rule.summary)")
+                        .font(.caption).lineLimit(1).truncationMode(.tail)
+                }
+            }
+            if actions.needsAccess {
+                AccessBanner(actions: actions)
+            } else if let lastRun = actions.lastRun {
+                Text(lastRun).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            }
         }
     }
 
@@ -195,6 +229,7 @@ struct ProfileEditor: View {
         case .mouseButton(3): return "Middle click"
         case .mouseButton(4): return "Back"
         case .mouseButton(5): return "Forward"
+        case .mouseButton(let n): return "Button \(n) (for Mac actions)"
         case .special(ButtonBinding.SpecialAction.dpiCycle.rawValue): return "Cycle DPI"
         case .special(ButtonBinding.SpecialAction.dpiUp.rawValue): return "DPI up"
         case .special(ButtonBinding.SpecialAction.dpiDown.rawValue): return "DPI down"

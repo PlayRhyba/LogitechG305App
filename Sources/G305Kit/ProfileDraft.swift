@@ -49,6 +49,8 @@ public struct ProfileDraft: Equatable, Sendable {
     /// should be offered too while it is the current one, so it isn't lost by accident.
     public static let standardActions: [ButtonBinding] = [
         .mouseButton(1), .mouseButton(2), .mouseButton(3), .mouseButton(4), .mouseButton(5),
+        // Buttons macOS apps ignore, free for Mac-side button actions.
+        .mouseButton(6), .mouseButton(7), .mouseButton(8),
         .special(ButtonBinding.SpecialAction.dpiCycle.rawValue),
         .special(ButtonBinding.SpecialAction.dpiUp.rawValue),
         .special(ButtonBinding.SpecialAction.dpiDown.rawValue),
