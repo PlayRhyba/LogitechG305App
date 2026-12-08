@@ -7,6 +7,8 @@ public enum MouseEvent: Sendable {
     case mouseOnline(G305)
     /// The mouse went to sleep, was switched off or went out of range.
     case mouseOffline
+    /// The onboard DPI level changed, usually from the DPI button. Carries the level index.
+    case dpiLevelChanged(Int)
 }
 
 /// Follows the receiver being plugged in and out and the mouse sleeping and waking.
@@ -72,16 +74,19 @@ public enum MouseMonitor {
                 update(note.linkEstablished ? await isReachable(mouse) : false)
             } else if await mouse.isReconnectBroadcast(message) {
                 update(await isReachable(mouse))
+            } else if let level = await mouse.dpiLevelChange(message) {
+                continuation.yield(.dpiLevelChanged(level))
             }
         }
     }
 
-    /// Pings the mouse and looks up the reconnect broadcast's feature index, so later
-    /// broadcasts can be recognised.
+    /// Pings the mouse and looks up the feature indexes of the events it sends on its own
+    /// (reconnect broadcast, DPI level change), so they can be recognised.
     private static func isReachable(_ mouse: G305) async -> Bool {
         do {
             _ = try await mouse.ping()
             _ = try await mouse.featureIndex(FeatureID.wirelessDeviceStatus)
+            _ = try await mouse.featureIndex(FeatureID.onboardProfiles)
             return true
         } catch {
             return false

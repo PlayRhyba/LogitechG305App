@@ -135,6 +135,7 @@ func watch(deviceIndex: UInt8, verbose: Bool) async throws {
         case .receiverAttached(let pid): print("[\(time)] receiver attached (PID \(String(format: "0x%04X", pid)))")
         case .receiverDetached: print("[\(time)] receiver detached")
         case .mouseOffline: print("[\(time)] mouse offline")
+        case .dpiLevelChanged(let level): print("[\(time)] DPI level changed to \(level + 1)")
         case .mouseOnline(let mouse):
             let dpi = (try? await mouse.dpi()).map(String.init) ?? "?"
             let mode = (try? await mouse.onboardMode()).map { "\($0)" } ?? "?"

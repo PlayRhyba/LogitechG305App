@@ -219,6 +219,18 @@ public actor G305 {
             && message.payload.first == 1
     }
 
+    /// The new DPI level index if `message` is the Onboard Profiles event the mouse sends
+    /// when its DPI level changes (the DPI button), else nil. Only recognised once the
+    /// feature's index has been looked up.
+    public func dpiLevelChange(_ message: HIDPPMessage) -> Int? {
+        guard message.deviceIndex == deviceIndex,
+            let cached = featureIndexes[FeatureID.onboardProfiles], let index = cached,
+            message.subID == index, message.function == 1, message.softwareID == 0,
+            let level = message.payload.first
+        else { return nil }
+        return Int(level)
+    }
+
     // MARK: Device info
 
     public func name() async throws -> String {

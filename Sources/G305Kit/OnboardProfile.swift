@@ -140,7 +140,7 @@ public struct OnboardProfile: Equatable, Sendable {
 }
 
 /// What a button does, from its 4 bytes in the profile.
-public enum ButtonBinding: Equatable, Sendable, CustomStringConvertible {
+public enum ButtonBinding: Hashable, Sendable, CustomStringConvertible {
     /// A mouse button, 1-based (1 left, 2 right, 3 middle, 4 back, 5 forward).
     case mouseButton(Int)
     /// A keyboard key: HID usage ID plus modifier bits.

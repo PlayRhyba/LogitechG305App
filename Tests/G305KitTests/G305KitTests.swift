@@ -292,3 +292,82 @@ func backedUpSector(_ name: String) throws -> [UInt8] {
         #expect(dir == [ProfileDirectoryEntry(sector: 1, enabled: true)])
     }
 }
+
+@Suite struct DraftTests {
+    func factoryProfile() throws -> OnboardProfile {
+        OnboardProfile(sector: 1, bytes: try backedUpSector("0x0001"), buttonCount: 6)
+    }
+    let caps = DPICapabilities.range(min: 200, max: 12000, step: 50)
+
+    @Test func unchangedDraftLeavesBytesAlone() throws {
+        let p = try factoryProfile()
+        #expect(ProfileDraft(p).applied(to: p) == p)
+    }
+
+    @Test func draftAppliesItsFields() throws {
+        let p = try factoryProfile()
+        var d = ProfileDraft(p)
+        d.dpiLevels = [800, 1600]
+        d.defaultLevel = 1
+        d.reportRateHz = 500
+        d.buttons[5] = .mouseButton(2)
+        let q = d.applied(to: p)
+        #expect(q.dpiLevels == [800, 1600])
+        #expect(q.defaultDPIIndex == 1)
+        #expect(q.reportRateHz == 500)
+        #expect(q.button(at: 5) == .mouseButton(2))
+        #expect(q.problems(dpi: caps, reportRates: [1000, 500, 250, 125]).isEmpty)
+    }
+
+    @Test func removingLevelsKeepsDefaultAndShiftValid() throws {
+        let p = try factoryProfile()  // 400, 800*, 1600, 3200; shift on 400
+        var d = ProfileDraft(p)
+        d.removeLevel(at: 0)
+        #expect(d.dpiLevels == [800, 1600, 3200])
+        #expect(d.defaultLevel == 0)  // still 800
+        d.defaultLevel = 2
+        d.removeLevel(at: 2)
+        #expect(d.defaultLevel == 1)
+        let q = d.applied(to: p)
+        #expect(q.shiftDPIIndex == 0)
+        #expect(q.problems(dpi: caps, reportRates: [1000]).isEmpty)
+    }
+
+    @Test func addLevelDoublesWithinRange() throws {
+        var d = ProfileDraft(try factoryProfile())
+        d.addLevel(caps)
+        #expect(d.dpiLevels.last == 6400)
+        #expect(!d.canAddLevel)
+        d.addLevel(caps)
+        #expect(d.dpiLevels.count == 5)
+    }
+
+    @Test func nearestAllowedSnapsToSteps() {
+        #expect(caps.nearestAllowed(825) == 850)
+        #expect(caps.nearestAllowed(820) == 800)
+        #expect(caps.nearestAllowed(50) == 200)
+        #expect(caps.nearestAllowed(20000) == 12000)
+        #expect(DPICapabilities.list([400, 800]).nearestAllowed(700) == 800)
+    }
+}
+
+@Suite struct EventTests {
+    @Test func recognisesDPILevelChangeEvent() async throws {
+        // Onboard profiles at index 7, as on the test mouse.
+        let device = FakeDevice { request in
+            Array(request.prefix(4)) + [7, 0, 0] + Array(repeating: 0, count: 13)
+        }
+        let channel = HIDPPChannel(sink: device)
+        device.channel = channel
+        let mouse = G305(channel: channel)
+        _ = try await mouse.featureIndex(FeatureID.onboardProfiles)
+        // Captured when pressing the DPI button: level 3, then 0.
+        let event = try #require(HIDPPMessage(bytes: hex("11 01 07 10 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00")))
+        #expect(await mouse.dpiLevelChange(event) == 3)
+        // A reply to our own request (non-zero software ID) is not an event.
+        let reply = try #require(HIDPPMessage(bytes: hex("11 01 07 1a 03 00 00")))
+        #expect(await mouse.dpiLevelChange(reply) == nil)
+        let otherFeature = try #require(HIDPPMessage(bytes: hex("11 01 04 10 01 01 01")))
+        #expect(await mouse.dpiLevelChange(otherFeature) == nil)
+    }
+}
