@@ -11,8 +11,17 @@ let usage = """
       dpi N               set the live DPI
       rate HZ             set the live report rate (host mode only on the G305)
       watch               follow the receiver and mouse connecting and disconnecting
+      profile ...         read or change the stored onboard profile (must come last):
+        profile show
+        profile set [dpi=400,800,1600,3200] [default=N] [shift=N] [rate=HZ]
+                    [buttonN=ACTION ...] [--dry-run]
+            N counts from 1. ACTION: left, right, middle, back, forward, button1-16,
+            dpi-cycle, dpi-up, dpi-down, dpi-default, dpi-shift, disabled
+        profile level N        switch to DPI level N, like pressing the DPI button
+        profile restore FILE   write the user sectors from a backups/*.json file
 
-    Nothing here writes the mouse's onboard profile memory.
+    Only `profile set` and `profile restore` write the mouse's onboard memory. Every write
+    is read back and compared.
     """
 
 enum Command {
@@ -20,6 +29,7 @@ enum Command {
     case mode(OnboardMode)
     case dpi(Int)
     case rate(Int)
+    case profile([String])
 }
 
 struct Options {
@@ -68,6 +78,10 @@ func parse(_ args: [String]) -> Options {
             let raw = value(after: "rate")
             guard let n = Int(raw) else { fail("bad report rate \(raw)") }
             options.commands.append(.rate(n))
+        case "profile":
+            // Everything after `profile` belongs to it.
+            options.commands.append(.profile(Array(args[(i + 1)...])))
+            return options
         case let other: fail("unknown command \(other)\n\n\(usage)")
         }
         i += 1
@@ -163,6 +177,8 @@ do {
             case .dpi(let dpi):
                 try await mouse.setDPI(dpi)
                 print("set DPI \(dpi) -> now \(try await mouse.dpi())")
+            case .profile(let args):
+                try await runProfile(mouse, args)
             case .rate(let hz):
                 try await mouse.setReportRate(hz)
                 print("set rate \(hz) Hz -> now \(try await mouse.reportRate()) Hz")

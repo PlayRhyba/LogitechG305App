@@ -212,3 +212,83 @@ final class FakeDevice: HIDPPReportSink, @unchecked Sendable {
         }
     }
 }
+
+/// Sector bytes from the newest backup file.
+func backedUpSector(_ name: String) throws -> [UInt8] {
+    let backups = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../backups")
+    let file = try #require(
+        try FileManager.default.contentsOfDirectory(at: backups, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == "json" }.sorted { $0.path < $1.path }.first)
+    let json = try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as! [String: Any]
+    let sectors = json["sectors"] as! [String: [String: Any]]
+    return compactHex(sectors[name]!["data"] as! String)
+}
+
+@Suite struct ProfileTests {
+    func factoryProfile() throws -> OnboardProfile {
+        OnboardProfile(sector: 1, bytes: try backedUpSector("0x0001"), buttonCount: 6)
+    }
+
+    @Test func decodesFactoryProfile() throws {
+        let p = try factoryProfile()
+        #expect(p.isCRCValid)
+        #expect(p.reportRateHz == 1000)
+        #expect(p.dpiLevels == [400, 800, 1600, 3200])
+        #expect(p.defaultDPIIndex == 1)
+        #expect(p.shiftDPIIndex == 0)
+        #expect(p.name == nil)
+        #expect(p.buttons == [
+            .mouseButton(1), .mouseButton(2), .mouseButton(3), .mouseButton(4), .mouseButton(5),
+            .special(ButtonBinding.SpecialAction.dpiCycle.rawValue),
+        ])
+        #expect(p.problems(dpi: .range(min: 200, max: 12000, step: 50), reportRates: [1000, 500, 250, 125]).isEmpty)
+    }
+
+    @Test func unchangedProfileSealsToTheSameBytes() throws {
+        let p = try factoryProfile()
+        #expect(p.sealed() == p.bytes)
+    }
+
+    @Test func editsTouchOnlyTheirOwnBytes() throws {
+        var p = try factoryProfile()
+        let original = p.bytes
+        p.dpiLevels = [800, 1600, 2400]
+        p.reportRateHz = 500
+        p.setButton(at: 5, to: .mouseButton(3))
+        let sealed = p.sealed()
+        let changed = Set(zip(original, sealed).enumerated().filter { $0.element.0 != $0.element.1 }.map(\.offset))
+        let allowed = Set([0] + Array(3...12) + Array(52...55) + [253, 254])
+        #expect(changed.isSubset(of: allowed))
+        #expect(sealed[0] == 2)
+        #expect(Array(sealed[3...12]) == [0x20, 0x03, 0x40, 0x06, 0x60, 0x09, 0, 0, 0, 0])
+        #expect(Array(sealed[52...55]) == [0x80, 0x01, 0x00, 0x04])
+        let reread = OnboardProfile(sector: 1, bytes: sealed, buttonCount: 6)
+        #expect(reread.isCRCValid)
+        #expect(reread.dpiLevels == [800, 1600, 2400])
+    }
+
+    @Test func refusesBadValues() throws {
+        var p = try factoryProfile()
+        p.dpiLevels = [400, 825]
+        p.defaultDPIIndex = 3
+        p.reportRateHz = 333
+        let problems = p.problems(dpi: .range(min: 200, max: 12000, step: 50), reportRates: [1000, 500, 250, 125])
+        #expect(problems.count == 3)
+    }
+
+    @Test func buttonBindingsRoundTrip() {
+        let bindings: [ButtonBinding] = [
+            .mouseButton(1), .mouseButton(16), .key(usage: 0x04, modifiers: 0x02), .consumer(0x00E9),
+            .special(0x05), .macro(page: 3, offset: 0), .disabled,
+        ]
+        for b in bindings { #expect(ButtonBinding(bytes: b.bytes) == b) }
+        #expect(ButtonBinding(name: "dpi-cycle") == .special(0x05))
+        #expect(ButtonBinding(name: "back") == .mouseButton(4))
+        #expect(ButtonBinding(name: "nonsense") == nil)
+    }
+
+    @Test func parsesFactoryDirectory() throws {
+        let dir = G305.parseDirectory(try backedUpSector("0x0000"))
+        #expect(dir == [ProfileDirectoryEntry(sector: 1, enabled: true)])
+    }
+}
