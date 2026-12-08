@@ -1,0 +1,85 @@
+{
+  "format": "g305-onboard-backup/1",
+  "created": "2026-12-08T18:12:34+01:00",
+  "receiver_pid": "0xC53F",
+  "device_index": 1,
+  "onboard_mode": 1,
+  "current_profile_sector": "0x0001",
+  "description": {
+    "memory_model": 1,
+    "profile_format": 3,
+    "macro_format": 1,
+    "profile_count": 1,
+    "profile_count_oob": 1,
+    "button_count": 6,
+    "sector_count": 6,
+    "sector_size": 255,
+    "mechanical_layout": 10,
+    "various_info": 2,
+    "raw": "0103010101060600ff0a020000000000"
+  },
+  "sectors": {
+    "0x0000": {
+      "kind": "user",
+      "crc_stored": "0x587C",
+      "crc_computed": "0x587C",
+      "crc_ok": true,
+      "data": "00010100ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff587c"
+    },
+    "0x0001": {
+      "kind": "user",
+      "crc_stored": "0x7A22",
+      "crc_computed": "0x7A22",
+      "crc_ok": true,
+      "data": "010100900120034006800c0000ffffffff00ffffffffffffffffffffffffffff800100018001000280010004800100088001001090050000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000000000001f400000000000000000001f40000000ffffffffffffffffffffffffffffffffffffffffffffff7a22"
+    },
+    "0x0100": {
+      "kind": "rom",
+      "crc_stored": "0x0010",
+      "crc_computed": "0xE331",
+      "crc_ok": null,
+      "data": "010101ffffff00010300001003020000010000ea150020e8bf0100fcbf010018c0010024c00100a0c1010058c00100d0d6010050c2010080c2010098c20100d4c2010044c0010084c00100a4c00100e4c0010028c10100b4c001003cc1010068c10100bcc10100d0c1010008c201005cc101008cc10100ecc1010074c00100b4c20100acc1010064c00100dcd601005cc2010048c2010078c20100ccc2010098c1010020576972656c6573732047616d696e67204d6f7573650000357801004778010069780100b57801004d790100a9790100117a0100817a0100997a0100cd7a0100f97a01000f7b0100157b0100417b0100a57b0100a97b010070800010"
+    },
+    "0x0101": {
+      "kind": "rom",
+      "crc_stored": "0xFFFF",
+      "crc_computed": "0x7A22",
+      "crc_ok": null,
+      "data": "010100900120034006800c0000ffffffff00ffffffffffffffffffffffffffff800100018001000280010004800100088001001090050000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000000000001f400000000000000000001f40000000ffffffffffffffffffffffffffffffffffffffffffffffffff"
+    }
+  },
+  "unreadable": [
+    {
+      "sector": "0x0002",
+      "error": "HID++ 2.0 error 0x02: invalid argument"
+    },
+    {
+      "sector": "0x0003",
+      "error": "HID++ 2.0 error 0x02: invalid argument"
+    },
+    {
+      "sector": "0x0004",
+      "error": "HID++ 2.0 error 0x02: invalid argument"
+    },
+    {
+      "sector": "0x0005",
+      "error": "HID++ 2.0 error 0x02: invalid argument"
+    },
+    {
+      "sector": "0x0102",
+      "error": "HID++ 2.0 error 0x02: invalid argument"
+    },
+    {
+      "sector": "0x0103",
+      "error": "HID++ 2.0 error 0x02: invalid argument"
+    },
+    {
+      "sector": "0x0104",
+      "error": "HID++ 2.0 error 0x02: invalid argument"
+    },
+    {
+      "sector": "0x0105",
+      "error": "HID++ 2.0 error 0x02: invalid argument"
+    }
+  ]
+}
